@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FitTrack</string>
+    <string name="channel_reminder_name">Workout reminders</string>
+    <string name="channel_goal_name">Goal achievements</string>
+</resources>
