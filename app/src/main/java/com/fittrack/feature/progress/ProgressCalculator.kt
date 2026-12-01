@@ -14,6 +14,7 @@ object ProgressCalculator {
     fun startOfWeek(date: LocalDate): LocalDate =
         date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
+
     fun dailyTotals(workouts: List<Workout>, weekStart: LocalDate): List<DayTotal> {
         val byDay = workouts.groupBy { it.date }
 
@@ -29,12 +30,23 @@ object ProgressCalculator {
         }
     }
 
-    // TODO [W1-THANG-02] weeklySummary(workouts, weekStart): build a WeeklySummary using dailyTotals();
-    //   the totals are the sums over the 7 days.
-    fun weeklySummary(workouts: List<Workout>, weekStart: LocalDate): WeeklySummary =
-        WeeklySummary(weekStart = weekStart)
 
-    // TODO [W1-THANG-02] goalProgress(goal, weekWorkouts): workoutsDone = weekWorkouts.size,
-    //   minutesDone = sum of durationMinutes.
-    fun goalProgress(goal: Goal, weekWorkouts: List<Workout>): GoalProgress = GoalProgress(goal = goal)
+    fun weeklySummary(workouts: List<Workout>, weekStart: LocalDate): WeeklySummary {
+        val days = dailyTotals(workouts, weekStart)
+        return WeeklySummary(
+            weekStart = weekStart,
+            totalWorkouts = days.sumOf { it.workouts },
+            totalMinutes = days.sumOf { it.minutes },
+            totalCalories = days.sumOf { it.calories },
+            days = days
+        )
+    }
+
+
+    fun goalProgress(goal: Goal, weekWorkouts: List<Workout>): GoalProgress =
+        GoalProgress(
+            goal = goal,
+            workoutsDone = weekWorkouts.size,
+            minutesDone = weekWorkouts.sumOf { it.durationMinutes }
+        )
 }
