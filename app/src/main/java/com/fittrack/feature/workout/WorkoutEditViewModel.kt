@@ -2,6 +2,8 @@ package com.fittrack.feature.workout
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.fittrack.data.model.Workout
 import com.fittrack.data.model.WorkoutType
 import com.fittrack.data.repository.WorkoutRepository
 import com.fittrack.navigation.Routes
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** State of the add/edit form. */
@@ -39,9 +42,27 @@ class WorkoutEditViewModel(
     val uiState: StateFlow<WorkoutEditUiState> = _uiState.asStateFlow()
 
     init {
-        // TODO [W2-TOAN-01] When workoutId != -1L load the workout (workoutRepository.getById) in viewModelScope.launch
-        //   and copy its values into _uiState (type, duration, calories, date, notes as Strings).
-        //   If it does not exist, set errorMessage = "Workout not found".
+        if (workoutId != -1L) loadWorkout(workoutId)
+    }
+
+    /** Edit mode: fills the form with the saved workout, or shows an error if it no longer exists. */
+    private fun loadWorkout(id: Long) {
+        viewModelScope.launch {
+            val workout = workoutRepository.getById(id)
+            if (workout == null) {
+                _uiState.update { it.copy(errorMessage = "Workout not found") }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        type = workout.type,
+                        duration = workout.durationMinutes.toString(),
+                        calories = workout.calories.toString(),
+                        date = workout.date,
+                        notes = workout.notes
+                    )
+                }
+            }
+        }
     }
 
     fun onTypeChange(type: WorkoutType) = _uiState.update { it.copy(type = type) }
@@ -51,14 +72,46 @@ class WorkoutEditViewModel(
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
     fun onErrorShown() = _uiState.update { it.copy(errorMessage = null) }
 
-    // TODO [W2-TOAN-02] onSave():
-    //   1) validation = WorkoutValidator.validate(WorkoutFormInput(duration, calories, date)); store it in state;
-    //      stop if it is not valid
-    //   2) calories = the typed value, or CalorieEstimator.estimate(type, minutes) when the field is blank
-    //   3) in viewModelScope.launch: set isSaving = true; if workoutId == -1L -> workoutRepository.add(...) else .update(...)
-    //      (keep the same id when updating)
-    //   4) on success: if a NEW workout was added call goalNotifier.checkAndNotify(minutes); then saved = true
-    //      on failure: errorMessage = "Could not save the workout, please try again"; isSaving = false
+    /**
+     * Validates the form, estimates calories when the field is blank, then adds or updates the workout.
+     * Sets [WorkoutEditUiState.saved] on success or [WorkoutEditUiState.errorMessage] on failure.
+     */
     fun onSave() {
+        val current = _uiState.value
+        if (current.isSaving) return
+
+        val validation = WorkoutValidator.validate(
+            WorkoutFormInput(current.duration, current.calories, current.date)
+        )
+        _uiState.update { it.copy(validation = validation) }
+        if (!validation.isValid) return
+
+        val minutes = current.duration.trim().toInt()
+        val calories = current.calories.trim().toIntOrNull()
+            ?: CalorieEstimator.estimate(current.type, minutes)
+        val isNew = workoutId == -1L
+        val workout = Workout(
+            id = if (isNew) 0 else workoutId,
+            typeName = current.type.name,
+            durationMinutes = minutes,
+            calories = calories,
+            dateEpochDay = current.date.toEpochDay(),
+            notes = current.notes.trim()
+        )
+
+        _uiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result: Result<*> =
+                if (isNew) workoutRepository.add(workout) else workoutRepository.update(workout)
+
+            if (result.isSuccess) {
+                if (isNew) runCatching { goalNotifier.checkAndNotify(minutes) }
+                _uiState.update { it.copy(isSaving = false, saved = true) }
+            } else {
+                _uiState.update {
+                    it.copy(isSaving = false, errorMessage = "Could not save the workout, please try again")
+                }
+            }
+        }
     }
 }

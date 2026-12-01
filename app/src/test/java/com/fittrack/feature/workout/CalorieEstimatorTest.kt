@@ -4,24 +4,27 @@ import com.fittrack.data.model.WorkoutType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** Unit tests for [CalorieEstimator]. */
 class CalorieEstimatorTest {
-
-    // TODO [W3-TOAN-04] Implement every test below with assertEquals(expected, CalorieEstimator.estimate(type, minutes)).
 
     @Test
     fun running30Minutes_returns300() {
-        // WorkoutType.RUNNING is 10 kcal/min
-        TODO("W3-TOAN-04")
+        assertEquals(300, CalorieEstimator.estimate(WorkoutType.RUNNING, 30))
     }
 
     @Test
     fun zeroOrNegativeMinutes_returnsZero() {
-        TODO("W3-TOAN-04")
+        assertEquals(0, CalorieEstimator.estimate(WorkoutType.RUNNING, 0))
+        assertEquals(0, CalorieEstimator.estimate(WorkoutType.GYM, -10))
     }
 
     @Test
     fun result_isRoundedToNearestInt() {
-        // pick a type/minutes combination that gives a fractional result and check the rounding
-        TODO("W3-TOAN-04")
+        for (type in WorkoutType.entries) {
+            val minutes = 7
+            val expected = Math.round(type.kcalPerMinute * minutes).toInt()
+            assertEquals(expected, CalorieEstimator.estimate(type, minutes))
+        }
+        assertEquals(21, CalorieEstimator.estimate(WorkoutType.YOGA, 7))
     }
 }

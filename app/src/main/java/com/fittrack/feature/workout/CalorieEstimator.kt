@@ -1,11 +1,12 @@
 package com.fittrack.feature.workout
 
 import com.fittrack.data.model.WorkoutType
+import kotlin.math.roundToInt
 
 /** Estimates burned calories when the user leaves the calories field empty. */
 object CalorieEstimator {
 
-    // TODO [W1-TOAN-02] estimate(type, minutes) = (type.kcalPerMinute * minutes) rounded to the nearest Int.
-    //   Return 0 when minutes <= 0.   Example: RUNNING for 30 min -> 300.
-    fun estimate(type: WorkoutType, minutes: Int): Int = 0
+    /** Returns [WorkoutType.kcalPerMinute] x [minutes] rounded to the nearest Int, or 0 when [minutes] <= 0. */
+    fun estimate(type: WorkoutType, minutes: Int): Int =
+        if (minutes <= 0) 0 else (type.kcalPerMinute * minutes).roundToInt()
 }
