@@ -1,6 +1,19 @@
 package com.fittrack.notification
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.fittrack.MainActivity
+import com.fittrack.R
 
 /** Creates the notification channels and builds/shows the two notifications used by the app. */
 class NotificationHelper(private val context: Context) {
@@ -12,25 +25,86 @@ class NotificationHelper(private val context: Context) {
         const val ID_GOAL = 1002
     }
 
-    // TODO [W1-LONG-03] createChannels(): on Android 8+ (Build.VERSION_CODES.O) create two channels
-    //   (CHANNEL_REMINDER and CHANNEL_GOAL) with NotificationManager.createNotificationChannel.
-    //   Use the names in res/values/strings.xml (channel_reminder_name, channel_goal_name).
     fun createChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            val reminderChannel = NotificationChannel(
+                CHANNEL_REMINDER,
+                context.getString(R.string.channel_reminder_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+
+            val goalChannel = NotificationChannel(
+                CHANNEL_GOAL,
+                context.getString(R.string.channel_goal_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+
+            notificationManager.createNotificationChannel(reminderChannel)
+            notificationManager.createNotificationChannel(goalChannel)
+        }
     }
 
-    // TODO [W1-LONG-03] hasPermission(): on Android 13+ (TIRAMISU) return
-    //   ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PERMISSION_GRANTED,
-    //   on older versions return true.
-    fun hasPermission(): Boolean = true
+    fun hasPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
 
-    // TODO [W2-LONG-02] showWorkoutReminder(): if hasPermission(), build a NotificationCompat notification
-    //   (small icon R.drawable.ic_notification, title "Time to move!", text "Don't forget today's workout")
-    //   with a PendingIntent (FLAG_IMMUTABLE) that opens MainActivity, then notify(ID_REMINDER, ...).
+    @SuppressLint("MissingPermission")
     fun showWorkoutReminder() {
+        if (!hasPermission()) return
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDER)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Time to move!")
+            .setContentText("Don't forget today's workout")
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+
+        NotificationManagerCompat.from(context).notify(ID_REMINDER, notification)
     }
 
-    // TODO [W2-LONG-02] showGoalAchieved(): same as above on CHANNEL_GOAL,
-    //   title "Weekly goal achieved!", text "Great job, you hit your goal this week", notify(ID_GOAL, ...).
+    @SuppressLint("MissingPermission")
     fun showGoalAchieved() {
+        if (!hasPermission()) return
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_GOAL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Weekly goal achieved!")
+            .setContentText("Great job, you hit your goal this week")
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+
+        NotificationManagerCompat.from(context).notify(ID_GOAL, notification)
     }
 }
