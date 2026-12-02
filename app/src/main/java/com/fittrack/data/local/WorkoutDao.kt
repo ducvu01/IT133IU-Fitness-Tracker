@@ -26,11 +26,23 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts ORDER BY dateEpochDay DESC, id DESC")
     fun observeAll(): Flow<List<Workout>>
 
-    // TODO [W1-DUC-01] Add the two queries below (newest workout first: ORDER BY dateEpochDay DESC, id DESC)
-    //   1) fun observeBetween(startDay: Long, endDay: Long): Flow<List<Workout>>
-    //        -> workouts whose dateEpochDay is between startDay and endDay (both inclusive)
-    //   2) fun search(query: String, typeName: String?): Flow<List<Workout>>
-    //        -> if typeName is null, do not filter by type; otherwise typeName must match exactly
-    //        -> query matches (LIKE '%' || :query || '%') the notes OR the typeName; empty query matches everything
-    //   Hint: "(:typeName IS NULL OR typeName = :typeName)" is a handy trick for an optional filter.
+    /** Workouts whose date is between [startDay] and [endDay] (epoch days, both inclusive), newest first. */
+    @Query(
+        "SELECT * FROM workouts " +
+                "WHERE dateEpochDay BETWEEN :startDay AND :endDay " +
+                "ORDER BY dateEpochDay DESC, id DESC"
+    )
+    fun observeBetween(startDay: Long, endDay: Long): Flow<List<Workout>>
+
+    /**
+     * Free-text search on notes / type name, with an optional exact type filter ([typeName] = null means all types).
+     * An empty [query] matches everything.
+     */
+    @Query(
+        "SELECT * FROM workouts " +
+                "WHERE (:typeName IS NULL OR typeName = :typeName) " +
+                "AND (notes LIKE '%' || :query || '%' OR typeName LIKE '%' || :query || '%') " +
+                "ORDER BY dateEpochDay DESC, id DESC"
+    )
+    fun search(query: String, typeName: String?): Flow<List<Workout>>
 }
