@@ -3,7 +3,7 @@ package com.fittrack.data.repository
 import com.fittrack.data.local.GoalDao
 import com.fittrack.data.model.Goal
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Weekly goal storage. [observeGoal] always emits a value (a default goal if none was saved yet). */
 interface GoalRepository {
@@ -13,12 +13,9 @@ interface GoalRepository {
 
 class OfflineGoalRepository(private val dao: GoalDao) : GoalRepository {
 
-    // TODO [W1-DUC-04] Implement both functions using the GoalDao from W1-DUC-02
-    //   - observeGoal(): map the nullable DAO flow to a non-null Goal (use Goal() as the default)
-    //   - saveGoal(goal): dao.upsert(goal) inside runCatching and return the Result
+    override fun observeGoal(): Flow<Goal> = dao.observeGoal().map { it ?: Goal() }
 
-    override fun observeGoal(): Flow<Goal> = flowOf(Goal())
-
+    // The goals table has a single row, so the id is always forced to 1.
     override suspend fun saveGoal(goal: Goal): Result<Unit> =
-        Result.failure(UnsupportedOperationException("TODO W1-DUC-04"))
+        runCatching { dao.upsert(goal.copy(id = 1)) }
 }
