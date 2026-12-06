@@ -41,7 +41,7 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     private val results =
-        combine(query.debounce(300), selectedType) { q, type -> Filter(q, type) }
+        combine(query.debounce { if (it.isEmpty()) 0L else 300L }, selectedType) { q, type -> Filter(q, type) }
             .flatMapLatest { filter ->
                 repository.search(filter.query, filter.type).map { workouts -> filter to workouts }
             }
