@@ -1,6 +1,5 @@
 package com.fittrack.feature.workout
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -8,49 +7,64 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-/**
- * Unit tests for [WorkoutValidator] (runs on the JVM: ./gradlew test).
- * TODO() makes a test FAIL until you replace it with a real implementation.
- */
+/** Unit tests for [WorkoutValidator] (runs on the JVM: ./gradlew test). */
 class WorkoutValidatorTest {
 
     private val today = LocalDate.of(2026, 12, 10)
 
-    // TODO [W3-TOAN-03] Implement every test below (arrange input -> call WorkoutValidator.validate(input, today) -> assert).
+    private fun input(
+        duration: String = "30",
+        calories: String = "300",
+        date: LocalDate? = today
+    ) = WorkoutFormInput(duration, calories, date)
 
     @Test
     fun validInput_isValid() {
-        // duration "30", calories "300", date = today  -> result.isValid == true
-        TODO("W3-TOAN-03")
+        val result = WorkoutValidator.validate(input(), today)
+
+        assertTrue(result.isValid)
     }
 
     @Test
     fun emptyDuration_returnsDurationError() {
-        // duration "" -> durationError != null and isValid == false
-        TODO("W3-TOAN-03")
+        val result = WorkoutValidator.validate(input(duration = ""), today)
+
+        assertNotNull(result.durationError)
+        assertFalse(result.isValid)
     }
 
     @Test
     fun durationOutOfRange_returnsDurationError() {
-        // "0" and "601" must both produce a durationError, "600" must not
-        TODO("W3-TOAN-03")
+        val tooShort = WorkoutValidator.validate(input(duration = "0"), today)
+        val tooLong = WorkoutValidator.validate(input(duration = "601"), today)
+        val maxAllowed = WorkoutValidator.validate(input(duration = "600"), today)
+
+        assertNotNull(tooShort.durationError)
+        assertNotNull(tooLong.durationError)
+        assertNull(maxAllowed.durationError)
     }
 
     @Test
     fun blankCalories_isAllowed() {
-        // calories "" -> caloriesError == null
-        TODO("W3-TOAN-03")
+        val result = WorkoutValidator.validate(input(calories = ""), today)
+
+        assertNull(result.caloriesError)
+        assertTrue(result.isValid)
     }
 
     @Test
     fun nonNumericCalories_returnsCaloriesError() {
-        // calories "abc" -> caloriesError != null
-        TODO("W3-TOAN-03")
+        val result = WorkoutValidator.validate(input(calories = "abc"), today)
+
+        assertNotNull(result.caloriesError)
+        assertFalse(result.isValid)
     }
 
     @Test
     fun futureDate_returnsDateError() {
-        // date = today.plusDays(1) -> dateError != null
-        TODO("W3-TOAN-03")
+        val result = WorkoutValidator.validate(input(date = today.plusDays(1)), today)
+
+        assertNotNull(result.dateError)
+        assertFalse(result.isValid)
     }
 }

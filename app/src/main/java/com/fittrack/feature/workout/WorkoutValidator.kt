@@ -23,12 +23,43 @@ object WorkoutValidator {
     const val MAX_DURATION_MINUTES = 600
     const val MAX_CALORIES = 5000
 
-    // TODO [W1-TOAN-01] Implement validate(). Rules:
-    //   - duration: required, must be a whole number between 1 and MAX_DURATION_MINUTES
-    //       -> e.g. "Enter the duration" / "Duration must be a number" / "Duration must be 1-600 minutes"
-    //   - calories: OPTIONAL (blank is valid, the app will estimate it); if not blank it must be a whole number 0..MAX_CALORIES
-    //   - date: required (not null) and must not be after [today]
-    //   Return a ValidationResult with the message for every invalid field (so all errors show at once).
+    /**
+     * Checks every field of [input] and returns all errors at once.
+     * Duration is required (1..[MAX_DURATION_MINUTES]), calories are optional (0..[MAX_CALORIES]),
+     * and the date is required and must not be after [today].
+     */
     fun validate(input: WorkoutFormInput, today: LocalDate = LocalDate.now()): ValidationResult =
-        ValidationResult()
+        ValidationResult(
+            durationError = validateDuration(input.duration),
+            caloriesError = validateCalories(input.calories),
+            dateError = validateDate(input.date, today)
+        )
+
+    private fun validateDuration(text: String): String? {
+        val value = text.trim()
+        val minutes = value.toIntOrNull()
+        return when {
+            value.isEmpty() -> "Enter the duration"
+            minutes == null -> "Duration must be a number"
+            minutes !in 1..MAX_DURATION_MINUTES -> "Duration must be 1-$MAX_DURATION_MINUTES minutes"
+            else -> null
+        }
+    }
+
+    private fun validateCalories(text: String): String? {
+        val value = text.trim()
+        val calories = value.toIntOrNull()
+        return when {
+            value.isEmpty() -> null
+            calories == null -> "Calories must be a number"
+            calories !in 0..MAX_CALORIES -> "Calories must be 0-$MAX_CALORIES"
+            else -> null
+        }
+    }
+
+    private fun validateDate(date: LocalDate?, today: LocalDate): String? = when {
+        date == null -> "Choose a date"
+        date.isAfter(today) -> "Date cannot be in the future"
+        else -> null
+    }
 }

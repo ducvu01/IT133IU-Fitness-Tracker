@@ -1,9 +1,19 @@
 package com.fittrack.feature.home
 
-import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -12,12 +22,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.di.AppViewModelProvider
+import com.fittrack.feature.goal.GoalProgressCard
 import com.fittrack.feature.goal.GoalViewModel
 import com.fittrack.feature.progress.GoalProgress
+import com.fittrack.ui.components.StatCard
 import com.fittrack.ui.preview.PreviewData
 import com.fittrack.ui.theme.FitTrackTheme
 
@@ -50,16 +65,105 @@ fun HomeContent(
     onAddWorkout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // TODO [W1-LONG-02] Build the dashboard (scrollable Column):
-    //   - Row of 3 StatCard: today's workouts / minutes / calories
-    //   - GoalProgressCard(goalProgress)
-    //   - streak text, e.g. "5 day streak"
-    //   - "Recent workouts" title + up to 3 simple rows (type label, minutes, date) from state.recentWorkouts
-    //   - Button("Add workout", onClick = onAddWorkout)
-    // TODO [W3-LONG-03] In landscape (LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE)
-    //   show the stat cards + goal card side by side in a Row instead of stacked in a Column.
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("TODO: home dashboard (today: ${state.todayMinutes} min)")
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatCard(label = "workouts", value = "${state.todayWorkouts}", modifier = Modifier.weight(1f))
+                    StatCard(label = "minutes", value = "${state.todayMinutes}", modifier = Modifier.weight(1f))
+                    StatCard(label = "calories", value = "${state.todayCalories}", modifier = Modifier.weight(1f))
+                }
+                GoalProgressCard(
+                    progress = goalProgress,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatCard(label = "workouts", value = "${state.todayWorkouts}", modifier = Modifier.weight(1f))
+                StatCard(label = "minutes", value = "${state.todayMinutes}", modifier = Modifier.weight(1f))
+                StatCard(label = "calories", value = "${state.todayCalories}", modifier = Modifier.weight(1f))
+            }
+            GoalProgressCard(
+                progress = goalProgress,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Text(
+            text = "🔥 ${state.streak} day streak",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+
+        Button(
+            onClick = onAddWorkout,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Add workout")
+        }
+
+        Text(
+            text = "Recent workouts",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+
+        if (state.recentWorkouts.isEmpty()) {
+            Text(
+                text = "No recent workouts",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            state.recentWorkouts.take(3).forEach { workout ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = workout.type.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${workout.durationMinutes} min",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = workout.date.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
