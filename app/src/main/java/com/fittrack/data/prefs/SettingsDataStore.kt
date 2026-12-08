@@ -1,9 +1,15 @@
 package com.fittrack.data.prefs
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 
 /** User preference for the daily workout reminder. */
 data class ReminderSettings(
@@ -17,16 +23,33 @@ private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 class SettingsDataStore(private val context: Context) {
 
-    // TODO [W2-LONG-01] Implement this class with Preferences DataStore (context.settingsDataStore)
-    //   - define keys: booleanPreferencesKey("reminder_enabled"), intPreferencesKey("reminder_hour"),
-    //     intPreferencesKey("reminder_minute")
-    //   - reminderSettings: read the keys and map them to ReminderSettings (use the defaults above when missing);
-    //     add .catch { } so an IOException emits the default settings instead of crashing
-    //   - setReminder(...): persist the 3 values with settingsDataStore.edit { ... }
+    private object PreferencesKeys {
+        val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+    }
 
-    val reminderSettings: Flow<ReminderSettings> = flowOf(ReminderSettings())
+    val reminderSettings: Flow<ReminderSettings> = context.settingsDataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            ReminderSettings(
+                enabled = preferences[PreferencesKeys.REMINDER_ENABLED] ?: false,
+                hour = preferences[PreferencesKeys.REMINDER_HOUR] ?: 18,
+                minute = preferences[PreferencesKeys.REMINDER_MINUTE] ?: 0
+            )
+        }
 
     suspend fun setReminder(enabled: Boolean, hour: Int, minute: Int) {
-        // TODO [W2-LONG-01] see above
+        context.settingsDataStore.edit { preferences ->
+            preferences[PreferencesKeys.REMINDER_ENABLED] = enabled
+            preferences[PreferencesKeys.REMINDER_HOUR] = hour
+            preferences[PreferencesKeys.REMINDER_MINUTE] = minute
+        }
     }
 }
