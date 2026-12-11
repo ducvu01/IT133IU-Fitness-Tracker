@@ -1,8 +1,18 @@
 package com.fittrack.feature.progress
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -16,13 +26,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fittrack.data.model.Goal
 import com.fittrack.di.AppViewModelProvider
+import com.fittrack.feature.goal.GoalProgressCard
 import com.fittrack.feature.goal.GoalViewModel
+import com.fittrack.ui.components.StatCard
 import com.fittrack.ui.preview.PreviewData
 import com.fittrack.ui.theme.FitTrackTheme
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,14 +86,46 @@ fun ProgressContent(
     onEditGoal: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // TODO [W2-THANG-04] Build the screen (scrollable Column):
-    //   - week selector Row: IconButton(prev) + text "07 Dec - 13 Dec" + IconButton(next, disabled on current week)
-    //   - Row of 3 StatCard: total workouts / minutes / calories of state.summary
-    //   - WeeklyBarChart(state.summary.days)
-    //   - GoalProgressCard(goalProgress, onEditGoal = onEditGoal)
     // TODO [W3-THANG-02] Landscape: put the chart and the goal card side by side in a Row.
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("TODO: progress screen (${state.summary.totalMinutes} min this week)")
+    val dateFormat = DateTimeFormatter.ofPattern("dd MMM", Locale.getDefault())
+    val weekEnd = state.weekStart.plusDays(6)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onPreviousWeek) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous week")
+            }
+            Text(
+                text = "${state.weekStart.format(dateFormat)} - ${weekEnd.format(dateFormat)}",
+                style = MaterialTheme.typography.titleMedium
+            )
+            IconButton(onClick = onNextWeek, enabled = !state.isCurrentWeek) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next week")
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatCard("workouts", state.summary.totalWorkouts.toString(), Modifier.weight(1f))
+            StatCard("minutes", state.summary.totalMinutes.toString(), Modifier.weight(1f))
+            StatCard("calories", state.summary.totalCalories.toString(), Modifier.weight(1f))
+        }
+
+        WeeklyBarChart(state.summary.days)
+
+        GoalProgressCard(goalProgress, onEditGoal = onEditGoal)
     }
 }
 
