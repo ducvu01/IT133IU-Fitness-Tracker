@@ -37,8 +37,8 @@ import com.fittrack.ui.theme.FitTrackTheme
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Date format used in the subtitle, e.g. "07 Dec 2026". */
-private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
+/** Short date for the subtitle, e.g. "07/12/26", so the whole line fits on one row of a phone. */
+private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH)
 
 /** Picks an icon that matches the kind of workout. */
 private fun WorkoutType.icon(): ImageVector = when (this) {
@@ -89,7 +89,9 @@ fun WorkoutItem(
                     text = "${workout.durationMinutes} min  -  ${workout.calories} kcal  -  " +
                         workout.date.format(dateFormatter),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (workout.notes.isNotBlank()) {
                     Text(
