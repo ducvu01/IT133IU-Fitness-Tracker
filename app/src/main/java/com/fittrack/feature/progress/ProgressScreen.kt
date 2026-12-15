@@ -1,5 +1,12 @@
 package com.fittrack.feature.progress
 
+import android.content.res.Configuration
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,7 +93,7 @@ fun ProgressContent(
     onEditGoal: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // TODO [W3-THANG-02] Landscape: put the chart and the goal card side by side in a Row.
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val dateFormat = DateTimeFormatter.ofPattern("dd MMM", Locale.getDefault())
     val weekEnd = state.weekStart.plusDays(6)
 
@@ -123,9 +130,19 @@ fun ProgressContent(
             StatCard("calories", state.summary.totalCalories.toString(), Modifier.weight(1f))
         }
 
-        WeeklyBarChart(state.summary.days)
-
-        GoalProgressCard(goalProgress, onEditGoal = onEditGoal)
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                WeeklyBarChart(state.summary.days, Modifier.weight(1f))
+                GoalProgressCard(goalProgress, Modifier.weight(1f), onEditGoal = onEditGoal)
+            }
+        } else {
+            WeeklyBarChart(state.summary.days)
+            GoalProgressCard(goalProgress, onEditGoal = onEditGoal)
+        }
     }
 }
 
@@ -137,9 +154,43 @@ fun EditGoalDialog(
     onDismiss: () -> Unit,
     onSave: (weeklyWorkouts: Int, weeklyMinutes: Int) -> Unit
 ) {
-    // TODO [W3-THANG-01] AlertDialog with two OutlinedTextFields (workouts per week, minutes per week; number keyboard,
-    //   pre-filled from [current]), shows errorMessage as red supportingText, "Save" button calls
-    //   onSave(workouts.toIntOrNull() ?: 0, minutes.toIntOrNull() ?: 0), "Cancel" calls onDismiss.
+    var workouts by remember { mutableStateOf(current.weeklyWorkouts.toString()) }
+    var minutes by remember { mutableStateOf(current.weeklyMinutes.toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit weekly goal") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = workouts,
+                    onValueChange = { workouts = it.filter(Char::isDigit).take(5) },
+                    label = { Text("Workouts per week") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = { minutes = it.filter(Char::isDigit).take(5) },
+                    label = { Text("Minutes per week") },
+                    singleLine = true,
+                    isError = errorMessage != null,
+                    supportingText = errorMessage?.let { message ->
+                        { Text(message, color = MaterialTheme.colorScheme.error) }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(workouts.toIntOrNull() ?: 0, minutes.toIntOrNull() ?: 0) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
