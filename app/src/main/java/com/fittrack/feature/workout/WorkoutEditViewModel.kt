@@ -105,7 +105,7 @@ class WorkoutEditViewModel(
                 if (isNew) workoutRepository.add(workout) else workoutRepository.update(workout)
 
             if (result.isSuccess) {
-                if (isNew) runCatching { goalNotifier.checkAndNotify(minutes) }
+                if (isNew) runCatching { goalNotifier.checkAndNotify(minutes, current.date) }
                 _uiState.update { it.copy(isSaving = false, saved = true) }
             } else {
                 _uiState.update {
