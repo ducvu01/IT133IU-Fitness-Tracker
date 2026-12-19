@@ -8,21 +8,27 @@ import androidx.room.Update
 import com.fittrack.data.model.Workout
 import kotlinx.coroutines.flow.Flow
 
+/** Room DAO for the `workouts` table. Reads return a [Flow] so the UI updates automatically when data changes. */
 @Dao
 interface WorkoutDao {
 
+    /** Inserts [workout] and returns its new row id. */
     @Insert
     suspend fun insert(workout: Workout): Long
 
+    /** Updates the row with the same id as [workout]. */
     @Update
     suspend fun update(workout: Workout)
 
+    /** Deletes the row that matches [workout]. */
     @Delete
     suspend fun delete(workout: Workout)
 
+    /** Returns the workout with [id], or null when it does not exist. */
     @Query("SELECT * FROM workouts WHERE id = :id")
     suspend fun getById(id: Long): Workout?
 
+    /** All workouts, newest first. */
     @Query("SELECT * FROM workouts ORDER BY dateEpochDay DESC, id DESC")
     fun observeAll(): Flow<List<Workout>>
 

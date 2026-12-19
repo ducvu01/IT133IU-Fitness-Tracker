@@ -37,7 +37,25 @@ com.fittrack
 ## Run it
 1. Android Studio **Ladybug (2024.2.1) or newer**, JDK 17.
 2. `File > Open` the project folder, wait for Gradle sync, run the `app` configuration (emulator API 26+).
-3. Unit tests: `./gradlew test` (some tests fail with `TODO()` until they are implemented).
+3. Unit tests: `./gradlew test` (pure JVM tests, no emulator needed).
+
+## Notifications
+* **Daily reminder**: the Settings screen stores the switch and the time in DataStore and asks `ReminderScheduler`
+  to enqueue a unique 24-hour `PeriodicWorkRequest` (WorkManager). `ReminderWorker` posts the notification.
+  WorkManager is not exact to the minute and may run a little late in battery-saver mode.
+* **Goal achieved**: after a NEW workout is saved, `GoalNotifier.checkAndNotify` compares this week's progress
+  before and after the workout and notifies only at the moment the goal is reached (once per goal, not on every workout).
+* Android 13+ needs the `POST_NOTIFICATIONS` permission; without it both notifications are skipped silently.
+
+## Unit tests
+| Test class | Covers |
+|------------|--------|
+| `WorkoutValidatorTest` | form validation rules (duration, calories, date) |
+| `CalorieEstimatorTest` | automatic calorie estimate |
+| `ProgressCalculatorTest` | week start, daily totals, weekly summary, goal progress |
+| `StreakCalculatorTest` | workout streak |
+| `ReminderSchedulerTest` | delay until the next reminder time |
+| `GoalNotifierTest` | "goal just achieved" decision |
 
 ## Working in the team
 * Every member owns specific files (one owner per file, so merges stay clean):

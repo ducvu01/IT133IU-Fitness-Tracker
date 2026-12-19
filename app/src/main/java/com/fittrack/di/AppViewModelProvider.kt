@@ -41,5 +41,6 @@ object AppViewModelProvider {
     }
 }
 
+/** Gets the [FitTrackApp] (and through it the AppContainer) from the ViewModel creation extras. */
 fun CreationExtras.fitTrackApp(): FitTrackApp =
     this[APPLICATION_KEY] as FitTrackApp

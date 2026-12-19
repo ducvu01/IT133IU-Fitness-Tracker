@@ -14,6 +14,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
 
     companion object {
+        /** Builds the on-disk database (`fittrack.db`). Called once by [com.fittrack.di.AppContainer]. */
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "fittrack.db")
                 .build()

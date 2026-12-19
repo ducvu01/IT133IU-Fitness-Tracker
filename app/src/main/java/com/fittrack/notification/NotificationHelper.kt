@@ -25,6 +25,7 @@ class NotificationHelper(private val context: Context) {
         const val ID_GOAL = 1002
     }
 
+    /** Creates the reminder and goal channels (Android 8+). Safe to call on every app start. */
     fun createChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager =
@@ -47,6 +48,7 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
+    /** True when notifications may be shown (POST_NOTIFICATIONS is only required on Android 13+). */
     fun hasPermission(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -58,6 +60,7 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
+    /** Shows the daily "time to work out" reminder; does nothing without notification permission. */
     @SuppressLint("MissingPermission")
     fun showWorkoutReminder() {
         if (!hasPermission()) return
@@ -83,6 +86,7 @@ class NotificationHelper(private val context: Context) {
         NotificationManagerCompat.from(context).notify(ID_REMINDER, notification)
     }
 
+    /** Shows the "weekly goal achieved" notification; does nothing without notification permission. */
     @SuppressLint("MissingPermission")
     fun showGoalAchieved() {
         if (!hasPermission()) return

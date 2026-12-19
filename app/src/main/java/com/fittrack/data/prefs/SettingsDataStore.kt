@@ -21,6 +21,7 @@ data class ReminderSettings(
 /** Jetpack DataStore (Preferences) instance, one per app. */
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
+/** Reads and writes the reminder settings with Preferences DataStore. */
 class SettingsDataStore(private val context: Context) {
 
     private object PreferencesKeys {
@@ -29,6 +30,7 @@ class SettingsDataStore(private val context: Context) {
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
     }
 
+    /** The saved reminder settings; falls back to the defaults when nothing was saved or the file cannot be read. */
     val reminderSettings: Flow<ReminderSettings> = context.settingsDataStore.data
         .catch { exception ->
             if (exception is IOException) {
@@ -45,6 +47,7 @@ class SettingsDataStore(private val context: Context) {
             )
         }
 
+    /** Persists the reminder switch and the chosen time ([hour] 0-23, [minute] 0-59). */
     suspend fun setReminder(enabled: Boolean, hour: Int, minute: Int) {
         context.settingsDataStore.edit { preferences ->
             preferences[PreferencesKeys.REMINDER_ENABLED] = enabled

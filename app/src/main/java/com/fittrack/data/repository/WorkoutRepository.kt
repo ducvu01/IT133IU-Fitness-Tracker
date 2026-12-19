@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 /** Single source of truth for workouts. ViewModels only talk to this interface, never to the DAO. */
 interface WorkoutRepository {
+    /** All workouts, newest first. */
     fun observeAll(): Flow<List<Workout>>
 
     /** Workouts whose date is between [startDay] and [endDay] (epoch days, inclusive). */
@@ -15,6 +16,7 @@ interface WorkoutRepository {
     /** Free-text search + optional type filter (null = all types). */
     fun search(query: String, type: WorkoutType?): Flow<List<Workout>>
 
+    /** Returns the workout with [id], or null when it does not exist. */
     suspend fun getById(id: Long): Workout?
 
     /** Write operations return [Result] so the UI can show an error message instead of crashing. */
@@ -23,6 +25,7 @@ interface WorkoutRepository {
     suspend fun delete(workout: Workout): Result<Unit>
 }
 
+/** [WorkoutRepository] backed by the local Room database (offline-first, no network). */
 class OfflineWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
 
     override fun observeAll(): Flow<List<Workout>> = dao.observeAll()
