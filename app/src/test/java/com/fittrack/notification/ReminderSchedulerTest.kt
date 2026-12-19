@@ -7,23 +7,35 @@ import java.util.concurrent.TimeUnit
 
 class ReminderSchedulerTest {
 
-    // TODO [W3-DUC-02] Implement every test below using ReminderScheduler.computeInitialDelayMillis(now, hour, minute).
+    private fun hours(h: Long) = TimeUnit.HOURS.toMillis(h)
 
     @Test
     fun beforeTargetTime_delayIsUntilLaterToday() {
-        // now = 2026-12-10 10:00, target 18:00 -> 8 hours
-        TODO("W3-DUC-02")
+        val now = LocalDateTime.of(2026, 12, 10, 10, 0)
+        assertEquals(hours(8), ReminderScheduler.computeInitialDelayMillis(now, 18, 0))
     }
 
     @Test
     fun afterTargetTime_delayIsUntilTomorrow() {
-        // now = 2026-12-10 19:00, target 18:00 -> 23 hours
-        TODO("W3-DUC-02")
+        val now = LocalDateTime.of(2026, 12, 10, 19, 0)
+        assertEquals(hours(23), ReminderScheduler.computeInitialDelayMillis(now, 18, 0))
     }
 
     @Test
     fun exactlyAtTargetTime_delayIsUntilTomorrow() {
-        // now = 2026-12-10 18:00:00, target 18:00 -> 24 hours
-        TODO("W3-DUC-02")
+        val now = LocalDateTime.of(2026, 12, 10, 18, 0, 0)
+        assertEquals(hours(24), ReminderScheduler.computeInitialDelayMillis(now, 18, 0))
+    }
+
+    @Test
+    fun secondsPastTargetTime_delayIsJustUnder24Hours() {
+        val now = LocalDateTime.of(2026, 12, 10, 18, 0, 30)
+        assertEquals(hours(24) - TimeUnit.SECONDS.toMillis(30), ReminderScheduler.computeInitialDelayMillis(now, 18, 0))
+    }
+
+    @Test
+    fun targetAfterMidnight_crossesIntoNextDay() {
+        val now = LocalDateTime.of(2026, 12, 31, 23, 30)
+        assertEquals(hours(1), ReminderScheduler.computeInitialDelayMillis(now, 0, 30))
     }
 }
