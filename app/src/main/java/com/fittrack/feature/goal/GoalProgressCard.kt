@@ -25,9 +25,7 @@ import com.fittrack.ui.theme.FitTrackTheme
  */
 @Composable
 fun GoalProgressCard(
-    progress: GoalProgress,
-    modifier: Modifier = Modifier,
-    onEditGoal: (() -> Unit)? = null
+    progress: GoalProgress, modifier: Modifier = Modifier, onEditGoal: (() -> Unit)? = null
 ) {
     Card(modifier) {
         Column(
@@ -72,8 +70,7 @@ private fun GoalRow(text: String, fraction: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text, style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator(
-            progress = { fraction },
-            modifier = Modifier.fillMaxWidth()
+            progress = { fraction }, modifier = Modifier.fillMaxWidth()
         )
     }
 }

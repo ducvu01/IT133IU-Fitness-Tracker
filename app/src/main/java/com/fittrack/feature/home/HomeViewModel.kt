@@ -22,8 +22,7 @@ data class HomeUiState(
 
 class HomeViewModel(private val workoutRepository: WorkoutRepository) : ViewModel() {
 
-    val uiState: StateFlow<HomeUiState> = workoutRepository.observeAll()
-        .map { all ->
+    val uiState: StateFlow<HomeUiState> = workoutRepository.observeAll().map { all ->
             val today = LocalDate.now()
             val todayList = all.filter { it.date == today }
             HomeUiState(
@@ -32,10 +31,8 @@ class HomeViewModel(private val workoutRepository: WorkoutRepository) : ViewMode
                 todayCalories = todayList.sumOf { it.calories },
                 streak = StreakCalculator.currentStreak(all, today),
                 // newest first; id breaks ties between workouts logged on the same day
-                recentWorkouts = all
-                    .sortedWith(compareByDescending<Workout> { it.dateEpochDay }.thenByDescending { it.id })
+                recentWorkouts = all.sortedWith(compareByDescending<Workout> { it.dateEpochDay }.thenByDescending { it.id })
                     .take(3)
             )
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 }
